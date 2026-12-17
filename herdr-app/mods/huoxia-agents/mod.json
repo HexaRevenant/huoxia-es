@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Agentes Huoxia",
+  "palette": [
+    { "title": "Huoxia: Libro de avisos", "command": "huoxia-agents.report-book", "words": "avisos historial sin leer history" },
+    { "title": "Huoxia: Vista previa del aviso", "command": "huoxia-agents.preview", "words": "notification toast preview aviso notificación diálogo" },
+    { "title": "Huoxia: Ajustes de avisos", "command": "huoxia-agents.talk-settings", "words": "notification settings codex luna claude sonnet ai model aviso frase ajustes modelo" }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Ajustes",
+  "overlay": { "width": 760, "height": 600 },
+  "palette": [
+    { "title": "Huoxia Rose: Ajustes (expresiones, asignación de personajes)", "command": "mod.open", "args": { "name": "huoxia-rose-expr" }, "words": "settings expression portrait sprite assign rotation ajustes expresión retrato personaje asignación" }
+  ]
+}

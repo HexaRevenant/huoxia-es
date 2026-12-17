@@ -1,0 +1,226 @@
+{
+  "id": "root",
+  "type": "row",
+  "children": [
+    {
+      "id": "sidebar",
+      "type": "column",
+      "children": [
+        {
+          "id": "sidebar-lists",
+          "type": "column",
+          "children": [
+            {
+              "id": "spaces",
+              "type": "block",
+              "content": {
+                "mod": "huoxia-spaces"
+              },
+              "size": {
+                "weight": 1
+              },
+              "min": 330,
+              "window_drag": true
+            },
+            {
+              "id": "agents",
+              "type": "block",
+              "content": {
+                "mod": "huoxia-agents"
+              },
+              "size": {
+                "weight": 1
+              },
+              "min": 120
+            }
+          ]
+        },
+        {
+          "id": "sidebar-footer",
+          "type": "block",
+          "content": {
+            "mod": "huoxia-chrome",
+            "props": {
+              "footer": true
+            }
+          },
+          "size": {
+            "px": 69
+          }
+        }
+      ],
+      "size": {
+        "px": 268
+      },
+      "min": 84,
+      "max": 480,
+      "background": "chrome",
+      "resizable": false
+    },
+    {
+      "id": "sidebar-handle",
+      "type": "block",
+      "content": {
+        "mod": "huoxia-chrome",
+        "props": {
+          "handle": true
+        }
+      },
+      "size": {
+        "px": 16
+      },
+      "hidden": true,
+      "resizable": false
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "children": [
+        {
+          "id": "tabs",
+          "type": "block",
+          "content": {
+            "mod": "huoxia-tabs"
+          },
+          "size": {
+            "px": 66
+          },
+          "window_drag": true
+        },
+        {
+          "id": "work-body",
+          "type": "row",
+          "children": [
+            {
+              "id": "main",
+              "type": "block",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "header": {
+                    "content": {
+                      "mod": "huoxia-agents"
+                    },
+                    "reveal": "always",
+                    "height": 48,
+                    "position": "top"
+                  },
+                  "background": "#141820bf",
+                  "border": {
+                    "width": 1,
+                    "color": "border"
+                  },
+                  "focus": {
+                    "width": 1,
+                    "color": "border"
+                  },
+                  "veil": 0.4000000059604645,
+                  "radius": 8,
+                  "gap": 12,
+                  "lone": true
+                }
+              }
+            },
+            {
+              "id": "panel",
+              "type": "column",
+              "children": [
+                {
+                  "id": "panel-body",
+                  "type": "stack",
+                  "children": [
+                    {
+                      "id": "files",
+                      "type": "block",
+                      "content": {
+                        "mod": "huoxia-files"
+                      }
+                    },
+                    {
+                      "id": "changes",
+                      "type": "block",
+                      "content": {
+                        "mod": "huoxia-changes"
+                      }
+                    }
+                  ],
+                  "active": "files"
+                }
+              ],
+              "size": {
+                "px": 368
+              },
+              "min": 280,
+              "max": 900,
+              "hidden": true
+            }
+          ],
+          "padding": 12,
+          "gap": 12
+        },
+        {
+          "id": "agents-watch",
+          "type": "block",
+          "content": {
+            "mod": "huoxia-agents",
+            "props": {
+              "watch": true
+            }
+          },
+          "size": {
+            "px": 0
+          }
+        },
+        {
+          "id": "status",
+          "type": "block",
+          "content": {
+            "mod": "huoxia-status"
+          },
+          "size": {
+            "px": 28
+          }
+        }
+      ],
+      "background": "canvas",
+      "resizable": false
+    }
+  ],
+  "background": {
+    "image": "backgrounds/tangmen-day.webp",
+    "fit": "cover"
+  },
+  "theme": "huoxia-day",
+  "ui_font": "Noto Serif TC",
+  "terminal_padding": [
+    14,
+    12
+  ],
+  "terminal_opacity": 0,
+  "divider": {
+    "width": 1,
+    "color": "border"
+  },
+  "floating": [
+    {
+      "id": "layout-sounds",
+      "content": {
+        "mod": "layout-sounds"
+      },
+      "edge": "bottom",
+      "align": "end"
+    }
+  ],
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "link_handlers": [
+    "date-sim",
+    "office-files",
+    "hexxt-files",
+    "open-outside"
+  ],
+  "toast": "huoxia-toast"
+}

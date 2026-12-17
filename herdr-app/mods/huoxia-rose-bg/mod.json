@@ -1,0 +1,1 @@
+{ "place": "none", "title": "Cambiar fondo", "overlay": { "width": 580, "height": 460 }, "palette": [{ "title": "Huoxia Rose: Cambiar fondo", "command": "mod.open", "args": { "name": "huoxia-rose-bg" }, "words": "background wallpaper fondo" }] }
