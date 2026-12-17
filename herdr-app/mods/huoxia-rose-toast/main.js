@@ -11,7 +11,7 @@ import { View, div, image, PathBuilder, Background } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { props, closeOverlay, run, shared, setShared, agents, terminals } from "herdr";
 import { CHARS, sprite, aspectOf, exprOf, faceOf } from "./chars.js";
-import { callOf } from "./persona.js";
+import { callOf, fixedLine } from "./persona.js";
 
 const CREAM = "#ece6d6";
 const SUB = "#a9a597";
@@ -38,10 +38,8 @@ function mood(p) {
 }
 
 function words(key, m, where, p) {
+  if (m === "done" || m === "blocked") return fixedLine(key, m, where);
   const to = call(key);
-  const w = [...where].length > 10 ? [...where].slice(0, 9).join("") + "…" : where;
-  if (m === "done") return `${to}Terminé «${w}»… ¿vienes a verme?`;
-  if (m === "blocked") return `${to}Me atoré en «${w}»… ¿me ayudas, por favor?`;
   const title = (p.title ?? "").trim(), body = (p.body ?? "").trim();
   return `${to}${title}${body ? `——${body}` : ""}`;
 }

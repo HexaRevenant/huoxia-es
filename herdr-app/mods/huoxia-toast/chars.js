@@ -57,7 +57,7 @@ const ANIMATED = {
 export function sprite(key, status) {
   const e = exprOf(key, status);
   const f = spriteFile(key, e);
-  return ANIMATED[key]?.includes(e) ? f.replace(/\.webp$/, ".gif") : f;
+  return ANIMATED[key]?.includes(e) && status !== "idle" ? f.replace(/\.webp$/, ".gif") : f;
 }
 
 export function spriteFile(key, e) {
@@ -112,9 +112,9 @@ export function faceOf(key, e) {
 // 頭像用 tools/faces.py 裁好的臉（邊長跟它的 SIZES 一起改），挑不小於 box × Herdr zoom × 2 的最小那份。
 // mod 拿不到系統縮放，2 是假設最差的 200%／Retina 螢幕，圖才不會被放大。
 // 表情在 ANIMATED 裡時用同名的 .gif（呼吸動畫；faces/<n>/<key>/<expr>.gif），否則 .webp。
-export function faceFile(key, e, box) {
+export function faceFile(key, e, box, status) {
   const px = box * (settings()?.zoom ?? 1) * 2;
   const n = [48, 64, 96, 128].find((n) => n >= px) ?? 128;
   const base = `assets/huoxia/faces/${n}/${key}/${e}`;
-  return ANIMATED[key]?.includes(e) ? `${base}.gif` : `${base}.webp`;
+  return ANIMATED[key]?.includes(e) && status !== "idle" ? `${base}.gif` : `${base}.webp`;
 }

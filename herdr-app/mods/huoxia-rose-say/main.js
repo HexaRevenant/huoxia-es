@@ -98,14 +98,14 @@ function openNext() {
   const spec = { mod: "huoxia-rose-say", kind: "window", frame: "none", height: h, props: item };
   if (g?.w && g.z) Object.assign(spec, { width: g.w, at: { x: g.x, y: Math.max(0, Math.round(g.y - h * g.z)) } });
   else spec.width = 0.8;
-  try { setShared("huoxia-rose.sayOpen", { id: openOverlay(spec), terminal: item.terminal }); } catch {}
+  try { setShared("huoxia-rose.sayOpen", { id: openOverlay(spec), terminal: item.terminal, reportId: item.reportId ?? null, text: item.text ?? null }); } catch {}
 }
 
 export default class HuoxiaSay extends View {
   init(_props, cx) {
     const p = props() ?? {};
     if (!p.status) return; // 從狀態列或指令面板開啟的是報信簿。
-    if (p.overlay) setShared("huoxia-rose.sayOpen", { id: p.overlay, terminal: p.terminal ?? null });
+    if (p.overlay) setShared("huoxia-rose.sayOpen", { id: p.overlay, terminal: p.terminal ?? null, reportId: p.reportId ?? null, text: p.text ?? null });
     // 報信語音：這則一開口就講（edge-tts 產生／快取後 playSound 播）
     if (p.text) cx.spawn(async () => { await speak(p.key, p.text); });
     // ms：停多久自動關（報信設定的「對話框停留」）；0＝不自動關，要使用者按略過、前往或點透明處。

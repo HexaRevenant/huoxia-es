@@ -121,3 +121,79 @@ export function callOf(key) {
   const gn = !han ? full : ch[ch.length - 1];
   return c.replaceAll("{全}", full).replaceAll("{姓}", sn).replaceAll("{名}", gn);
 }
+
+// 固定台詞（AI 不可用、預覽、通知用）：跟 AI 寫的台詞同一個口氣。
+// {call}＝怎麼叫使用者（callOf）、{task}＝在做的事（太長就截短；空的就用「el encargo」）。
+export const SAY = {
+  "girl_0": {
+    "done": "{call}, ya está «{task}»… ¿vienes a verme solo a mí?",
+    "blocked": "{call}… «{task}» me tiene nerviosa; ¿me ayudas?"
+  },
+  "girl_1": {
+    "done": "{call}, «{task}» quedó listo; ven que te cuente un secreto al oído.",
+    "blocked": "{call}, «{task}» espera tu respuesta… ¿o te haces el interesante?"
+  },
+  "girl_2": {
+    "done": "¡{call}! Ya terminé «{task}»; ¿me das un dulce por portarme bien?",
+    "blocked": "{call}, me atoré en «{task}»… ¡cómprale un cerebro, cómpralo!"
+  },
+  "girl_3": {
+    "done": "¡{call}, esta Mei ya terminó «{task}»! ¿Vienes a verme o te voy a buscar?",
+    "blocked": "{call}, esta Mei se atoró en «{task}»; ayúdame y te debo un favor… o dos."
+  },
+  "girl_4": {
+    "done": "{call}, trato cumplido: «{task}» está hecho; ven a que lo revisemos juntos.",
+    "blocked": "{call}, «{task}» no avanza sin ti; no me hagas esperar."
+  },
+  "girl_5": {
+    "done": "Esta maestra terminó «{task}». Ven a verlo.",
+    "blocked": "Esta maestra no da otro paso sin ti: «{task}» espera tu orden."
+  },
+  "girl_6": {
+    "done": "¡Listo, {call}! El señor Zhu dejó «{task}» como nuevo; ven a presumirlo.",
+    "blocked": "{call}, «{task}» se atascó; el señor Zhu necesita tus manos."
+  },
+  "girl_7": {
+    "done": "{call}, «{task}» quedó concluido; ven a leerlo… y de paso, a mí.",
+    "blocked": "{call}, «{task}» quedó a medias; me falta tu palabra… y tu presencia."
+  },
+  "girl_8": {
+    "done": "¡{call}, «{task}» ya está hecho! Eres mi mayor héroe, ¿lo sabías?",
+    "blocked": "{call}, «{task}» necesita a su héroe; ¡solo tú puedes!"
+  },
+  "player": {
+    "done": "Terminé «{task}». ¿Vienes a ver qué feo me quedó?",
+    "blocked": "Ay… «{task}» me quedó grande. ¿Me ayudas?"
+  },
+  "brother1": {
+    "done": "¡{call}, terminé «{task}»! Voy y vengo como el viento.",
+    "blocked": "¡{call}, «{task}» me atoró! ¡Ayuda, ayuda!"
+  },
+  "brother2": {
+    "done": "«{task}» quedó hecho, {call}. Agradece.",
+    "blocked": "{call}, «{task}» está atascado; muévete."
+  },
+  "brother3": {
+    "done": "{call}, «{task}» quedó terminado conforme a lo acordado; dígnate a verlo.",
+    "blocked": "{call}, «{task}» pide tu venia para continuar."
+  },
+  "brother4": {
+    "done": "¡{call}, «{task}» listo y con ganancia! ¿Lo revisamos?",
+    "blocked": "{call}, «{task}» se atoró y este servidor no avanza sin ti."
+  },
+  "master": {
+    "done": "{call}, «{task}» ya está cumplido; ven cuando puedas.",
+    "blocked": "{call}, «{task}» espera tu palabra."
+  }
+};
+
+export function fixedLine(key, status, task) {
+  const st = status === "blocked" ? "blocked" : "done";
+  const c = callOf(key);
+  const chars = [...(task ?? "")];
+  const t = chars.length > 26 ? chars.slice(0, 25).join("") + "…" : chars.join("");
+  const sv = SAY[key]?.[st] ?? (st === "done"
+    ? "{call}, ya terminé «{task}»; ven a verlo."
+    : "{call}, me atoré en «{task}»; ¿me ayudas?");
+  return sv.replaceAll("{call}", c || myName()).replaceAll("{task}", t || "el encargo");
+}

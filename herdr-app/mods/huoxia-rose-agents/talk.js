@@ -8,7 +8,7 @@
 import { exec, hc, home, appHome, notify, openOverlay, closeOverlay, shared, setShared } from "herdr";
 import * as fs from "fs/promises";
 import { CHARS, exprOf, sayHeight } from "./chars.js";
-import { PERSONA, callOf, myName } from "./persona.js";
+import { PERSONA, callOf, myName, fixedLine } from "./persona.js";
 import { talkSettings } from "./talkset.js";
 
 const clean = (s) => (s ?? "").replace(/^(?:\[ [!.] \] |[^\p{L}\p{N}\p{Ps}\p{Pi}])+/u, "").trim();
@@ -33,10 +33,7 @@ function system(key) {
 }
 
 function fallback(key, status, where) {
-  const c = callOf(key);
-  const to = c ? `${c}, ` : "";
-  const w = [...where].length > 26 ? [...where].slice(0, 25).join("") + "…" : where || "allá";
-  return status === "done" ? `${to}Terminé «${w}»… ¿vienes a verlo o voy a buscarte?` : `${to}Me atoré en «${w}»… ¿me ayudas, por favor?`;
+  return fixedLine(key, status, where);
 }
 
 // 寫台詞的程式（codex／claude）在哪：先用報信設定填的路徑，再照 PATH 找，PATH 找不到才試常見的安裝位置。
@@ -47,10 +44,12 @@ const unquote = (p) => (p ?? "").trim().replace(/^["']|["']$/g, "");
 function candidates(kind) {
   const h = home().replace(/\\/g, "/");
   const set = talkSettings();
-  const custom = unquote(kind === "codex" ? set.codexPath : set.claudePath);
+  const custom = unquote(kind === "codex" ? set.codexPath : kind === "claude" ? set.claudePath : set.shellPath);
   const auto = kind === "codex"
     ? [`${h}/AppData/Local/Programs/OpenAI/Codex/bin/codex.exe`, `${h}/.local/bin/codex`, "/opt/homebrew/bin/codex", "/usr/local/bin/codex"]
-    : [`${h}/.local/bin/claude.exe`, `${h}/.local/bin/claude`, "/opt/homebrew/bin/claude", "/usr/local/bin/claude"];
+    : kind === "claude"
+    ? [`${h}/.local/bin/claude.exe`, `${h}/.local/bin/claude`, "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]
+    : [`${h}/.local/bin/gentle-shell`, `${h}/.linuxbrew/bin/gentle-shell`, "/opt/homebrew/bin/gentle-shell", "/home/linuxbrew/.linuxbrew/bin/gentle-shell", "/usr/local/bin/gentle-shell"];
   return [...new Set([custom, kind, ...auto].filter(Boolean))];
 }
 const MISSING = /not found|no such file|cannot find|os error 2|找不到/i;
@@ -106,7 +105,7 @@ export function sayOpenSpec(item) {
 }
 function openNow(item) {
   // 不用 key：同 key 再開會「在原位取代」，沿用上一個的左上角；角色高度不同時下一個就被往下擠。所以照算好的位置開新的。
-  try { setShared("huoxia-rose.sayOpen", { id: openOverlay(sayOpenSpec(item)), terminal: item.terminal }); }
+  try { setShared("huoxia-rose.sayOpen", { id: openOverlay(sayOpenSpec(item)), terminal: item.terminal, reportId: item.reportId ?? null, text: item.text ?? null }); }
   catch { notify({ title: `huoxia-rose-talk ${item.status} ${item.terminal}${item.reportId ? " " + item.reportId : ""}`, body: item.text, level: item.status === "blocked" ? "warning" : "success",
     timeout: 9000, action: { name: "agent.focus", args: { terminal: item.terminal } } }); }
 }
@@ -117,6 +116,10 @@ export function say(terminal, key, status, text, ms, now = false, reportId = nul
   const rest = (shared("huoxia-rose.sayQueue") ?? []).filter((q) => !terminal || q.terminal !== terminal);
   if (!open?.id) { setShared("huoxia-rose.sayQueue", rest); openNow(item); return; }
   if (now || (terminal && open.terminal === terminal)) {
+    // 舊的報信（reportId 較小）不要蓋掉畫面上較新的那一則：免得新對話框被關掉、舊台詞又冒出來。
+    if (!now && reportId != null && open.reportId != null && reportId < open.reportId) return;
+    // 畫面上已經是同一個角色、同一句話：不要關掉重開再講一次。
+    if (!now && open.text != null && open.text === text) return;
     // 插到最前面再關掉目前這則：huoxia-rose-say 關掉時會把它開出來。
     setShared("huoxia-rose.sayQueue", [item, ...rest]);
     try { closeOverlay(open.id); }
@@ -124,6 +127,14 @@ export function say(terminal, key, status, text, ms, now = false, reportId = nul
     return;
   }
   setShared("huoxia-rose.sayQueue", [...rest, item]);
+}
+
+// El modelo con el que corre el agente, leído de su terminal: hermes `☤ <modelo> ·` o pi/gentle-shell `<modelo> · max`.
+function modelInUse(screen) {
+  const a = /☤\s+([A-Za-z0-9][\w.\-]*)\s+·/.exec(screen);
+  if (a) return a[1];
+  const b = /([A-Za-z0-9][\w.\-]*)\s+·\s*(?:max|high|medium|low|min|xhigh)\b/.exec(screen);
+  return b ? b[1] : null;
 }
 
 export async function writeTalk(agent, key, status, show = true) {
@@ -135,6 +146,7 @@ export async function writeTalk(agent, key, status, show = true) {
   const initial = fallback(key, status, where);
   const records = shared("huoxia-rose.reports") ?? [];
   const reportId = (records[0]?.id ?? 0) + 1;
+  const prevLine = records.find((r) => r.terminal === terminal)?.text ?? null; // 上一句對這隻 agent 說的話
   const record = { id: reportId, at: started, terminal, pane: agent.pane ?? null, created: agent.created_ms ?? null,
     character: CHARS[key].name, characterKey: key, expression: exprOf(key, status),
     task: where || terminal, status, text: initial, read: false };
@@ -143,15 +155,26 @@ export async function writeTalk(agent, key, status, show = true) {
   let line = null, info = {};
   if (set.source === "ai") try {
     const r = await hc(["read", terminal, "--lines", "60"]);
-    const tail = (r.stdout ?? "").slice(-2500);
-    const ask = `Trabajo: ${where || "(ninguno)"}\nResultado: ${status === "done" ? "Terminado" : `Estoy atascado, necesito que ${myName()} responda`}\nÚltimo contenido de la terminal: \n----\n${tail}\n----\nAhora di solo la frase que quieres decirle a ${myName()}:`;
+    const tail = Array.from(r.stdout ?? "").slice(-2500).join(""); // no partir un par surrogado (emoji) al recortar
+    const ask = `Trabajo: ${where || "(ninguno)"}\nResultado: ${status === "done" ? "Terminado" : `Estoy atascado, necesito que ${myName()} responda`}\nÚltimo contenido de la terminal: \n----\n${tail}\n----\n${prevLine ? `Tu frase anterior para este agente fue: «${prevLine}». No la repitas ni digas una casi igual; escribe algo distinto.\n` : ""}Ahora di solo la frase que quieres decirle a ${myName()}:`;
     const opts = { cwd: appHome(), timeout: 20000 };
-    const out = set.model === "sonnet"
+    const inUse = set.model === "auto" ? modelInUse(r.stdout ?? "") : null;
+    const shellArgs = (model) => ["--print", "--no-tools", "--no-session", ...(model ? ["--model", model] : []), "--system-prompt", system(key), ask];
+    const shellArgsProv = (model) => ["--print", "--no-tools", "--no-session", "--provider", "openai-codex", "--model", model, "--system-prompt", system(key), ask];
+    const t0 = Date.now();
+    let out = set.model === "sonnet"
       ? await runBin("claude", ["-p", "--model", "sonnet", "--tools", "", "--no-session-persistence", "--system-prompt", system(key), ask], opts)
+      : set.model === "auto"
+      ? await runBin("gentle-shell", inUse ? shellArgsProv(inUse) : shellArgs(null), { ...opts, timeout: 60000 })
       : await runBin("codex", ["exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check", "--sandbox", "read-only",
         "--disable", "shell_tool", "--disable", "apps", "--disable", "plugins", "-c", "web_search=\"disabled\"",
         "-c", "model_reasoning_effort=\"low\"", "-c", "project_doc_max_bytes=0", "--model", set.model, `${system(key)}\n\n${ask}`], opts);
+    // orden: proveedor explícito (openai-codex) → nombre pelado → modelo propio del CLI
+    const quickFail = () => set.model === "auto" && inUse && out.code !== 0 && Date.now() - t0 < 15000;
+    if (quickFail()) out = await runBin("gentle-shell", shellArgs(inUse), { ...opts, timeout: 60000 });
+    if (quickFail()) out = await runBin("gentle-shell", shellArgs(null), { ...opts, timeout: 60000 });
     line = out.code === 0 ? tidy(out.stdout, key) : null;
+    if (line && prevLine && line.trim().toLowerCase() === prevLine.trim().toLowerCase()) line = null; // la misma frase otra vez: mejor la frase fija
     info = { code: out.code, raw: (out.stdout ?? "").slice(0, 200), stderr: (out.stderr ?? "").slice(0, 300) };
   } catch (e) { info = { error: String(e) }; if (e?.missing) warnMissing(e.missing); }
   const ai = Boolean(line);
@@ -163,6 +186,7 @@ export async function writeTalk(agent, key, status, show = true) {
   const latest = current.find((r) => r.terminal === terminal);
   if (latest?.id === reportId && !latest.read) say(terminal, key, status, line ?? initial, undefined, false, reportId);
   try {
+    await fs.mkdir(`${appHome()}/data/huoxia-rose`, { recursive: true });
     await fs.writeFile(`${appHome()}/data/huoxia-rose/talk-last.json`,
       JSON.stringify({ terminal, key, status, model: set.model, ms: Date.now() - started, ai, line, ...info }, null, 2));
   } catch {}

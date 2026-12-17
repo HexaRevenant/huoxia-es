@@ -82,6 +82,16 @@ herdr-app status                                 # sin errores del layout
 > Nota: si actualizas `huoxia` desde el repo original con `git pull && sh install.sh`, se sobrescriben
 > `mods/huoxia-*`. Guarda la copia en español y vuelve a aplicar esta capa después.
 
+## Cómo cambiar tu nombre en los avisos
+
+Los personajes te llaman con el nombre que guarda la app (`shared.json` → `huoxia.talk.name`; para la variante rosa, `huoxia-rose.talk.name`). Se cambia desde la propia app:
+
+1. Abre la paleta de comandos: `Cmd+Shift+P` (macOS) o `Ctrl+Shift+P` (Linux/Windows).
+2. Elige **Huoxia: Ajustes de avisos** (o **Huoxia Rose: Ajustes de avisos**).
+3. En la sección **Cómo te llaman** escribe **Tu nombre** (y, si quieres, **Trato común**: el apelativo uniforme con el que te llaman todos; vacío = cada personaje usa su propio trato).
+
+Se guarda al escribir: el siguiente aviso ya usa ese nombre. Vacío = el protagonista original (Zhao Huo).
+
 ## Qué está traducido y qué no
 
 Traducido: todo el texto visible de los mods (rótulos, menús, avisos, ajustes, estados, fechas,

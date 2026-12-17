@@ -26,6 +26,15 @@ const DEFAULT_VOICE = "es-MX-DaliaNeural";
 const RATE = "-3%";
 const PITCH = "+12Hz";
 const TTS_URL = "http://127.0.0.1:8765/say";
+// 這台機器用的本地 TTS 位址：voice/tts_url 有寫就用它（149 的 8765 是別的服務，改 8766），沒寫用預設。
+async function ttsUrl() {
+  try {
+    const s = await fs.readFile(`${appHome()}/voice/tts_url`, "utf8");
+    const u = (s ?? "").trim();
+    if (u) return u;
+  } catch {}
+  return TTS_URL;
+}
 const dir = () => `${appHome()}/cache/voice`;
 const bin = () => `${appHome()}/voice/venv/bin/edge-tts`;
 
@@ -36,19 +45,25 @@ function hash(s) {
   return (h >>> 0).toString(36);
 }
 
+/** @type {Map<string, number>} */
+const playedAt = new Map(); // file → 上次播放的毫秒時間（同一句馬上又來就不再播）
+
 /** @type {Map<string, Promise<unknown>>} */
 const inflight = new Map();
 
 /** @param {string} voice @param {string} text @param {string} file */
 async function edgeSay(voice, text, file) {
-  await exec(bin(), ["--voice", voice, `--rate=${RATE}`, `--pitch=${PITCH}`, "--text", text, "--write-media", file], { timeout: 40000 });
+  const r = await exec(bin(), ["--voice", voice, `--rate=${RATE}`, `--pitch=${PITCH}`, "--text", text, "--write-media", file], { timeout: 40000 });
+  if (r.code !== 0) throw new Error(`edge-tts exit ${r.code}: ${(r.stderr ?? "").slice(0, 200)}`);
 }
 
 /** @param {string} key @param {string} text @param {string} file */
 async function localSay(key, text, file) {
   const body = JSON.stringify({ text, key });
-  await exec("curl", ["-sSf", "--max-time", "90", "-X", "POST", TTS_URL,
+  const url = await ttsUrl();
+  const r = await exec("curl", ["-sSf", "--max-time", "90", "-X", "POST", url,
     "-H", "Content-Type: application/json", "-d", body, "-o", file], { timeout: 100000 });
+  if (r.code !== 0) throw new Error(`tts local exit ${r.code}: ${(r.stderr ?? "").slice(0, 200)}`);
 }
 
 /** @param {string} key @param {string} text */
@@ -78,6 +93,9 @@ export async function speak(key, text) {
       }
       if (!(await fs.exists(file))) return null;
     }
+    const now = Date.now();
+    if (now - (playedAt.get(file) ?? 0) < 15000) return file; // 同一句在 15 秒內又來一次：不要再播
+    playedAt.set(file, now);
     playSound(file);
     return file;
   } catch {

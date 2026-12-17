@@ -34,6 +34,16 @@ herdr-app do layout.switch --name huoxia        # original en español
 herdr-app do layout.switch --name huoxia-rose   # variante rosa (+18)
 ```
 
+## Tu nombre en los avisos
+
+Los personajes te llaman con el nombre guardado en la app (`~/.config/herdr-app/shared.json` → `huoxia.talk.name`; para la variante rosa, `huoxia-rose.talk.name`). Se cambia desde la app:
+
+1. Paleta de comandos: `Cmd+Shift+P` (macOS) o `Ctrl+Shift+P` (Linux/Windows).
+2. **Huoxia: Ajustes de avisos** (o **Huoxia Rose: Ajustes de avisos**).
+3. Sección **Cómo te llaman**: **Tu nombre** (y opcionalmente **Trato común**, el apelativo igual para todos; vacío = trato propio de cada personaje).
+
+Se guarda al escribir. Vacío = el protagonista original (Zhao Huo).
+
 ## Licencia y créditos
 
 - Código y layout originales: **[KaivinC/herdr-huoxia](https://github.com/KaivinC/herdr-huoxia)** (MIT, ver `LICENSE`).

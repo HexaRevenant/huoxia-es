@@ -58,7 +58,7 @@ export function reportBook(view) {
         .on_click(() => { if (visitReport(r.id)) close(); }))
       .when(Boolean(key), (el) => el.child(div().size(FACE_SIZE).flex_none().overflow_hidden()
         .bg(CHARS[key].tile).border(1).border_color(t.input)
-        .child(image(faceFile(key, r.expression ?? exprOf(key, r.status), FACE_SIZE)).size_full())))
+        .child(image(faceFile(key, r.expression ?? exprOf(key, r.status), FACE_SIZE, r.status)).size_full())))
       .child(details);
   };
   return v_flex().size_full().p(12).gap(8).bg(t.popover).text_color(t.foreground)

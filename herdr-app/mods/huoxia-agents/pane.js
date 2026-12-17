@@ -41,7 +41,7 @@ function folder(cwd) {
 function avatar(key, status, box, outerCorner) {
   const c = CHARS[key];
   return outerCorner(div().relative().size(box).flex_none().overflow_hidden().bg(c.tile))
-    .child(outerCorner(image(faceFile(key, exprOf(key, status), box)).size_full()));
+    .child(outerCorner(image(faceFile(key, exprOf(key, status), box, status)).size_full()));
 }
 
 export class PaneHead {

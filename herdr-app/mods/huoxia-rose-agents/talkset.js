@@ -16,36 +16,39 @@ import { shared, setShared, closeOverlay, props, theme, window } from "herdr";
 import { CHARS } from "./chars.js";
 import { callOf } from "./persona.js";
 
-export const TALK_DEFAULT = { on: true, source: "ai", model: "gpt-6-luna", name: "", call: "", codexPath: "", claudePath: "", stay: 30, sticky: false };
+export const TALK_DEFAULT = { on: true, source: "ai", model: "auto", name: "", call: "", codexPath: "", claudePath: "", shellPath: "", stay: 30, sticky: false };
 export function talkSettings() {
   const settings = { ...TALK_DEFAULT, ...(shared("huoxia-rose.talk") ?? {}) };
-  if (settings.model !== "sonnet") settings.model = TALK_DEFAULT.model;
+  if (!["auto", "gpt-6-luna", "sonnet"].includes(settings.model)) settings.model = TALK_DEFAULT.model;
   const n = Math.round(Number(settings.stay));
   settings.stay = Number.isFinite(n) ? Math.min(999, Math.max(1, n)) : TALK_DEFAULT.stay;
   settings.sticky = settings.sticky === true;
   return settings;
 }
 
-const MODELS = [["gpt-6-luna", "Codex Luna", "Usa tu cuota de Codex"], ["sonnet", "Claude Sonnet", "Usa tu cuota de Claude Code"]];
+const MODELS = [["auto", "En uso", "El modelo con el que corre el agente (se detecta de su terminal)"], ["gpt-6-luna", "Codex Luna", "Usa tu cuota de Codex"], ["sonnet", "Claude Sonnet", "Usa tu cuota de Claude Code"]];
 
 export function talkSettingsView() {
   const t = theme(), s = talkSettings();
   const set = (patch) => setShared("huoxia-rose.talk", { ...s, ...patch });
-  const opt = (id, on, title, sub, click) => h_flex().id(id).gap(10).px(10).py(7).items_center().cursor_pointer()
+  const opt = (id, on, title, sub, click) => h_flex().id(id).w_full().gap(10).px(10).py(4).items_center().cursor_pointer()
     .border(1).border_color(on ? t.accent : t.input).when(on, (el) => el.bg(t.selected)).hover((x) => x.bg(t.hover))
     .on_click(click)
     .child(div().size(10).flex_none().rounded(5).border(1).border_color(on ? t.accent : t.muted).when(on, (el) => el.bg(t.accent)))
-    .child(v_flex().gap(1).child(div().text_size(13).child(title)).child(div().text_size(11.5).text_color(t.muted).child(sub)));
-  const label = (s) => div().pt(4).text_size(11.5).text_color(t.dim).child(s);
+    .child(v_flex().flex_1().min_w(0).gap(1)
+      .child(div().text_size(13).whitespace_normal().child(title))
+      .child(div().text_size(11.5).text_color(t.muted).whitespace_normal().child(sub)));
+  const label = (s) => div().pt(2).text_size(11.5).text_color(t.dim).child(s);
 
-  return v_flex().size_full().p(14).gap(6).bg(t.popover).text_color(t.foreground)
+  return v_flex().size_full().p(12).gap(4).bg(t.popover).text_color(t.foreground)
     .child(h_flex().items_center()
       .child(div().flex_1().text_size(15).font_bold().child("Ajustes de avisos"))
       .child(div().id("ts-close").px(10).py(3).text_size(12).border(1).border_color(t.input).cursor_pointer()
         .hover((x) => x.bg(t.hover)).on_click(() => closeOverlay(props().overlay)).child("Cerrar")))
+    .child(v_flex().id("ts-body").flex_1().min_h(0).w_full().gap(4).overflow_y_scrollbar()
     // 找不到 codex／claude 時由 talk.js 彈出來（props().missing）：最上面說明，下面路徑欄直接填。
     .when(Boolean(props()?.missing), (el) => el.child(div().px(10).py(8).bg("#be2d2338").border(1).border_color("#ff7a66")
-      .text_size(12.5).text_color(t.foreground)
+      .text_size(12.5).text_color(t.foreground).whitespace_normal()
       .child(`No se encontró ${props().missing}; este aviso usará la frase fija. Escribe abajo en «Ruta de ${props().missing}» la ruta completa y el próximo aviso la usará.`)))
     .child(label("Cuando un agente completa o pide ayuda"))
     .child(opt("ts-on", s.on, "Mostrar el cuadro de diálogo del personaje", "El personaje de ese agente da el aviso", () => set({ on: true })))
@@ -59,9 +62,9 @@ export function talkSettingsView() {
       .child(opt("ts-fixed", s.source === "fixed", "Frase fija", "Muestra la frase fija del personaje sin enviar contenido de la terminal", () => set({ source: "fixed" })))
       .when(s.source === "ai", (el) => el
         .child(label("Modelo"))
-        .child(h_flex().gap(6).children(MODELS.map(([m, name, sub]) =>
-          opt(`ts-m-${m}`, s.model === m, name, sub, () => set({ model: m })).flex_1())))
-        .child(pathView(label, s.model === "sonnet" ? "claude" : "codex"))));
+        .child(v_flex().gap(4).children(MODELS.map(([m, name, sub]) =>
+          opt(`ts-m-${m}`, s.model === m, name, sub, () => set({ model: m })))))
+        .child(pathView(label, s.model === "sonnet" ? "claude" : s.model === "auto" ? "gentle-shell" : "codex")))));
 }
 
 // 文字欄（名字、統一稱呼）：打字時直接存回 shared("huoxia-rose.talk")。
@@ -74,7 +77,7 @@ export function initTalkInputs() {
     const v = st.value().trim(), ok = /^\d{1,3}$/.test(v) && Number(v) >= 1;
     setShared("huoxia-rose.talk", ok ? { ...talkSettings(), stay: Number(v), sticky: false, stayDraft: undefined } : { ...talkSettings(), stayDraft: v });
   });
-  for (const [f, ph] of [["name", "Zhao Huo"], ["call", "Vacío = el trato propio de cada personaje, p. ej. jefe"], ["codexPath", "Vacío = buscar automáticamente"], ["claudePath", "Vacío = buscar automáticamente"]]) {
+  for (const [f, ph] of [["name", "Zhao Huo"], ["call", "Vacío = el trato propio de cada personaje, p. ej. jefe"], ["codexPath", "Vacío = buscar automáticamente"], ["claudePath", "Vacío = buscar automáticamente"], ["shellPath", "Vacío = buscar automáticamente"]]) {
     const st = inputs[f] = InputState.new({ value: talkSettings()[f] ?? "", placeholder: ph });
     st.on("change", () => setShared("huoxia-rose.talk", { ...talkSettings(), [f]: st.value().trim() }));
   }
@@ -89,15 +92,14 @@ function field(field) {
 const SAMPLE = ["girl_1", "girl_2", "girl_3", "girl_4", "girl_8", "brother1", "brother2"];
 function addressView(label) {
   const t = theme();
-  return v_flex().gap(6)
+  return v_flex().gap(4)
     .child(label("Cómo te llaman"))
     .child(h_flex().gap(8).items_center()
       .child(div().w(64).flex_none().text_size(12.5).child("Tu nombre"))
-      .child(div().flex_1().child(field("name"))))
-    .child(h_flex().gap(8).items_center()
-      .child(div().w(64).flex_none().text_size(12.5).child("Trato común"))
-      .child(div().flex_1().child(field("call"))))
-    .child(div().text_size(11.5).text_color(t.muted)
+      .child(div().flex_1().min_w(0).child(field("name")))
+      .child(div().w(76).flex_none().text_size(12.5).child("Trato común"))
+      .child(div().flex_1().min_w(0).child(field("call"))))
+    .child(div().text_size(11.5).text_color(t.muted).whitespace_normal()
       .child(SAMPLE.map((k) => `${CHARS[k].name}→${callOf(k)}`).join("　") + " (el «Inútil» de Tang Zheng no cambia)"));
 }
 
@@ -106,12 +108,12 @@ function pathView(label, kind) {
   const t = theme();
   const used = (shared("huoxia-rose.talkBin") ?? {})[kind];
   const eg = window()?.platform === "windows"
-    ? (kind === "codex" ? "C:\\Users\\tú\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe" : "C:\\Users\\tú\\.local\\bin\\claude.exe")
-    : (kind === "codex" ? "/opt/homebrew/bin/codex" : "~/.local/bin/claude");
+    ? (kind === "codex" ? "C:\\Users\\tú\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe" : kind === "claude" ? "C:\\Users\\tú\\.local\\bin\\claude.exe" : "C:\\Users\\tú\\.local\\bin\\gentle-shell.cmd")
+    : (kind === "codex" ? "/opt/homebrew/bin/codex" : kind === "claude" ? "~/.local/bin/claude" : "/opt/homebrew/bin/gentle-shell");
   return v_flex().gap(5)
     .child(label(`Ruta de ${kind}`))
-    .child(field(kind === "codex" ? "codexPath" : "claudePath"))
-    .child(div().text_size(11).text_color(used === null ? t.blocked : t.muted).child(
+    .child(field(kind === "codex" ? "codexPath" : kind === "claude" ? "claudePath" : "shellPath"))
+    .child(div().text_size(11).text_color(used === null ? t.blocked : t.muted).whitespace_normal().child(
       used === null ? `No se encontró ${kind} la última vez; escribe la ruta completa, p. ej. ${eg}`
         : used ? `En uso: ${used}` : `p. ej. ${eg}`));
 }
@@ -121,7 +123,7 @@ function stayView(label, s, set, opt) {
   const t = theme();
   const raw = String((shared("huoxia-rose.talk") ?? {}).stayDraft ?? s.stay);
   const bad = !/^\d{1,3}$/.test(raw) || Number(raw) < 1;
-  return v_flex().gap(6)
+  return v_flex().gap(4)
     .child(label("Duración del cuadro"))
     .child(h_flex().id("ts-stay").gap(10).px(10).py(5).items_center().cursor_pointer()
       .border(1).border_color(!s.sticky ? t.accent : t.input).when(!s.sticky, (el) => el.bg(t.selected)).hover((x) => x.bg(t.hover))

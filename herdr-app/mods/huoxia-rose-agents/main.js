@@ -10,6 +10,7 @@ import { CHARS, GIRLS, BOYS, exprOf, faceFile, faceFor } from "./chars.js";
 import { PaneHead } from "./pane.js";
 import { gaugePair, hpOf, qiOf } from "./hud.js";
 import { writeTalk, say } from "./talk.js";
+import { fixedLine } from "./persona.js";
 import { readUsageMany } from "./usage.js";
 import { talkSettingsView, initTalkInputs } from "./talkset.js";
 import { isClaude, machineOf, statuslineReady, setupStatusline } from "./setup.js";
@@ -17,6 +18,7 @@ import { isClaude, machineOf, statuslineReady, setupStatusline } from "./setup.j
 const WORD = { working: "Entrenando", blocked: "Pide ayuda", done: "Completado", idle: "Descansando" };
 const ROTATION = [...GIRLS, ...BOYS];
 const SUB_CHAR = "player"; // 趙活：sub-agent 預設的角色；他的表情隨機抽（subExpr）
+const BLOCKED_QUIET_MS = 5 * 60 * 1000; // mismo agente pidiendo ayuda otra vez: no volver a molestar tan seguido
 // 角色分配設定（設定視窗的「角色分配」分頁，huoxia-rose-expr 寫）：shared("huoxia-rose.assign") =
 //   { order: [角色…] 輪流順序, off: [角色…] 不自動分配, random: 從沒人用的裡隨機挑, sub: sub-agent 用的角色 }
 // order 裡沒有的角色（之後新增的）接在後面；全部都關掉時退回全部角色。
@@ -124,6 +126,8 @@ export default class HuoxiaAgents extends View {
     // 不放在側欄裡，側欄收起來時才不會跟著停掉。
     if (props()?.watch) {
       this.lastStatus = {}; // 上次看到的狀態，用來抓「剛變成功成／求援」的那一刻
+      this.announced = {}; // agent → 已報過的「狀態:since」：同一件事不報兩次
+      this.blockedAt = {}; // agent → 上次跳出求救對話框的時間（冷卻期內不再彈）
       if (checking()) return;
       this.talking = true;
       // shared 會存到硬碟，但對話框（window 浮層）不會跟著重開。上次關 Herdr 時開著的那則
@@ -141,7 +145,7 @@ export default class HuoxiaAgents extends View {
             continue;
           }
           if (c === "talk-settings") {
-            openOverlay({ mod: "huoxia-rose-agents", kind: "dialog", width: 460, height: 840, props: { talkSettings: true } });
+            openOverlay({ mod: "huoxia-rose-agents", kind: "dialog", width: 560, height: 860, props: { talkSettings: true } });
             continue;
           }
           if (c !== "preview") continue;
@@ -150,8 +154,9 @@ export default class HuoxiaAgents extends View {
           const map = shared("huoxia-rose.chars") ?? {};
           const key = (a && map[a.address]) || "girl_2";
           const blocked = (this.previewN = (this.previewN ?? 0) + 1) % 2 === 0;
+          const where = clean(a?.title) || a?.tab_name || a?.space_name || "";
           say(a?.address ?? null, key, blocked ? "blocked" : "done",
-            blocked ? "Así me veo cuando pido ayuda: estoy atascado en algo y espero tu respuesta." : "Así me veo cuando termino: ya hice lo que me encargaste, ven a ver.", 60000, true);
+            fixedLine(key, blocked ? "blocked" : "done", where), 60000, true);
         }
       });
       return;
@@ -359,9 +364,18 @@ export default class HuoxiaAgents extends View {
       const status = a.status === "idle" && term?.status === "done" ? "done" : a.status;
       if (before && before !== status && (status === "done" || status === "blocked") && map[a.address]) {
         const key = map[a.address], snap = { ...a, created_ms: term?.created_ms };
-        const show = a.status === "done" || (a.status === "blocked" && !a.focused);
-        // sub-agent 沒跳出來的報信只是在跟 parent 回報，不記進報信簿。
-        if (show || !nested.has(a.address)) cx.spawn(async () => { await writeTalk(snap, key, status, show); });
+        // herdr 的 since＝這個狀態從何時開始（看一眼 done 不會改它）：同一個 since 已經報過了就不再報。
+        const sig = a.since != null ? `${status}:${a.since}` : null;
+        const dup = Boolean(sig && this.announced[a.address] === sig);
+        // 同一個 agent 一直卡在求救（權限確認每分鐘回來一次）：冷卻期內只記進報信簿，不彈也不說話。
+        const quiet = status === "blocked" && !dup && Date.now() - (this.blockedAt[a.address] ?? 0) < BLOCKED_QUIET_MS;
+        const show = !quiet && (a.status === "done" || (a.status === "blocked" && !a.focused));
+        if (!dup) {
+          if (sig) this.announced[a.address] = sig;
+          if (status === "blocked" && show) this.blockedAt[a.address] = Date.now();
+          // sub-agent 沒跳出來的報信只是在跟 parent 回報，不記進報信簿。
+          if (show || !nested.has(a.address)) cx.spawn(async () => { await writeTalk(snap, key, status, show); });
+        }
       }
       this.lastStatus[a.address] = status;
     }
