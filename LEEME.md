@@ -3,7 +3,7 @@
 **Versión:** 16-dic-2026 (armado en el Mac mini)
 **Base:** layout comunitario `huoxia` para **Herdr** (`herdr-app`), obra fan basada en 《活俠傳》 (*Legend of Mortal*, 原始鳥熊 / Obb Studio).
 **Repositorio original:** https://github.com/KaivinC/herdr-huoxia
-**Repositorio (esta versión en español):** https://github.com/HexaRevenant/huoxia-es — los assets (`herdr-app/assets/huoxia/`) van aparte en el repo `huoxia-es-assets` (privado).
+**Repositorio (esta versión en español):** https://github.com/HexaRevenant/huoxia-es — los assets (`herdr-app/assets/huoxia/`) van aparte en https://github.com/HexaRevenant/huoxia-es-assets.
 
 Este paquete trae la traducción completa al español del layout `huoxia` y sus mods, más la
 variante `huoxia-rose` (creada encima, con avatares GIF animados por estado) y los recursos

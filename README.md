@@ -14,7 +14,7 @@ Traducción al español del layout comunitario **huoxia** para **Herdr** (`herdr
 
 ## Assets
 
-Los retratos, caras y GIFs (`herdr-app/assets/huoxia/`, ~375 MB) no están en este repo por peso: viven en el repo hermano **`huoxia-es-assets`**. Copia ahí su carpeta `herdr-app/` encima de la de este repo antes de instalar (o después):
+Los retratos, caras y GIFs (`herdr-app/assets/huoxia/`, ~375 MB) no están en este repo por peso: viven en el repo hermano **[huoxia-es-assets](https://github.com/HexaRevenant/huoxia-es-assets)**. Copia ahí su carpeta `herdr-app/` encima de la de este repo antes de instalar (o después):
 
 ```sh
 cp -R ../huoxia-es-assets/herdr-app/. herdr-app/
